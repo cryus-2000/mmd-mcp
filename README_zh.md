@@ -33,8 +33,9 @@ cd mmd-mcp
 | Claude Code | 执行 `claude mcp add -s user mmd ...` |
 | Claude Desktop | 在 `%APPDATA%\Claude\claude_desktop_config.json` 里加上 `mcpServers.mmd`（原文件备份为 `.bak`），装完重启 Claude Desktop |
 | OpenAI Codex（命令行 / IDE 插件 / 桌面版） | 执行 `codex mcp add mmd ...`；没有 codex 命令时，改为在 `~/.codex/config.toml` 里写入 `[mcp_servers.mmd]` |
+| DeepSeek Harness（`dsh`） | 在 `$DSH_HOME\cordis.patch.yml`（默认 `~\.dsh`，对所有 profile 生效）里加一条 `@deepseek-ai/dsh-mcp-client`，之后新开一个 dsh 会话即可 |
 
-可选参数：`-Clients claude-code,claude-desktop,codex`（默认自动检测）、`-RayDir`、`-Vcodec libx264`
+可选参数：`-Clients claude-code,claude-desktop,codex,dsh`（默认自动检测）、`-RayDir`、`-Vcodec libx264`
 （没有 N 卡时用）、`-Name`，以及用来撤销注册的 `-Uninstall`。
 
 ### 手动注册
@@ -51,6 +52,20 @@ Codex（`~/.codex/config.toml`）：
 command = 'C:\path\to\mmd-mcp\.venv\Scripts\python.exe'
 args = ['C:\path\to\mmd-mcp\server.py']
 env = { MMD_FFMPEG = 'C:\path\to\ffmpeg.exe' }
+```
+DeepSeek Harness（`$DSH_HOME\cordis.patch.yml`，和文件里已有的补丁并存，不要整个覆盖）：
+```yaml
+- insert:
+    - id: mcp-mmd
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: mmd
+        transport: stdio
+        command: 'C:\path\to\mmd-mcp\.venv\Scripts\python.exe'
+        args: ['C:\path\to\mmd-mcp\server.py']
+        toolCallTimeoutMs: 600000
+        env:
+          MMD_FFMPEG: 'C:\path\to\ffmpeg.exe'
 ```
 请让它控制 `./MMD/` 里这份专用的 MMD，不要用你平时手动操作的那份。
 

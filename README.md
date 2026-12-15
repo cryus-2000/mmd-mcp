@@ -35,8 +35,9 @@ copies MMD (+ MME dlls and ray-mmd location, if present) into `./MMD/`, and regi
 | Claude Code | `claude mcp add -s user mmd ...` |
 | Claude Desktop | adds `mcpServers.mmd` to `%APPDATA%\Claude\claude_desktop_config.json` (backup `.bak`); restart the app |
 | OpenAI Codex (CLI / IDE extension / app) | `codex mcp add mmd ...`, or a `[mcp_servers.mmd]` table in `~/.codex/config.toml` |
+| DeepSeek Harness (`dsh`) | adds an `@deepseek-ai/dsh-mcp-client` entry to `$DSH_HOME\cordis.patch.yml` (default `~\.dsh`, all profiles); start a new dsh session |
 
-Options: `-Clients claude-code,claude-desktop,codex` (default: auto-detect), `-RayDir`, `-Vcodec libx264`
+Options: `-Clients claude-code,claude-desktop,codex,dsh` (default: auto-detect), `-RayDir`, `-Vcodec libx264`
 (no NVIDIA GPU), `-Name`, and `-Uninstall` to remove the registrations.
 
 ### Manual registration
@@ -53,6 +54,20 @@ Codex (`~/.codex/config.toml`):
 command = 'C:\path\to\mmd-mcp\.venv\Scripts\python.exe'
 args = ['C:\path\to\mmd-mcp\server.py']
 env = { MMD_FFMPEG = 'C:\path\to\ffmpeg.exe' }
+```
+DeepSeek Harness (`$DSH_HOME\cordis.patch.yml`, merged with any patches already there):
+```yaml
+- insert:
+    - id: mcp-mmd
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: mmd
+        transport: stdio
+        command: 'C:\path\to\mmd-mcp\.venv\Scripts\python.exe'
+        args: ['C:\path\to\mmd-mcp\server.py']
+        toolCallTimeoutMs: 600000
+        env:
+          MMD_FFMPEG: 'C:\path\to\ffmpeg.exe'
 ```
 Use a separate copy of MMD for automation (the one in `./MMD/`), not the MMD you use by hand.
 

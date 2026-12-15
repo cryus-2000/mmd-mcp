@@ -10,7 +10,7 @@
   .\install.ps1 -Uninstall                        # remove the registrations
 #>
 param(
-    [string[]]$Clients = @("auto"),   # auto | claude-code | claude-desktop | codex
+    [string[]]$Clients = @("auto"),   # auto | claude-code | claude-desktop | codex | dsh
     [string]$MmdDir = "",             # an MMD install to copy (exe + Data + MME dlls) into .\MMD
     [string]$Ffmpeg = "",             # ffmpeg.exe (default: the one on PATH)
     [string]$RayDir = "",             # ray-mmd folder (optional)
@@ -30,12 +30,17 @@ function Has($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 $DesktopCfgs = @((Join-Path $env:APPDATA "Claude\claude_desktop_config.json"))
 Get-ChildItem (Join-Path $env:LOCALAPPDATA "Packages") -Directory -Filter "Claude_*" -ErrorAction SilentlyContinue |
     ForEach-Object { $DesktopCfgs += (Join-Path $_.FullName "LocalCache\Roaming\Claude\claude_desktop_config.json") }
+$DshHome = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $HOME ".dsh" }
+$DshCfg = Join-Path $DshHome "cordis.patch.yml"   # user patch layer for every DeepSeek Harness profile
+$DshBegin = "# >>> mmd-mcp:$Name"; $DshEnd = "# <<< mmd-mcp:$Name"
+function Remove-DshBlock { if (Test-Path $DshCfg) { $t = Get-Content $DshCfg -Raw -Encoding UTF8; $n = [regex]::Replace($t, "(?ms)\r?\n?^$([regex]::Escape($DshBegin))$.*?^$([regex]::Escape($DshEnd))\r?$", ""); if ($n -ne $t) { [IO.File]::WriteAllText($DshCfg, $n, (New-Object Text.UTF8Encoding $false)); return $true } }; return $false }
 if ($Clients -contains "auto") {
     $Clients = @()
     if (Has "claude") { $Clients += "claude-code" }
     if ($DesktopCfgs | Where-Object { Test-Path (Split-Path $_) }) { $Clients += "claude-desktop" }
     if ((Has "codex") -or (Test-Path (Join-Path $HOME ".codex"))) { $Clients += "codex" }
-    if (-not $Clients) { Warn "No Claude Code / Claude Desktop / Codex found; set up only (see README for manual registration)." }
+    if ((Has "dsh") -or (Test-Path $DshHome)) { $Clients += "dsh" }
+    if (-not $Clients) { Warn "No Claude Code / Claude Desktop / Codex / DeepSeek Harness found; set up only (see README for manual registration)." }
 }
 
 # ---------- uninstall ----------
@@ -51,6 +56,7 @@ if ($Uninstall) {
         }
         Say "removed from Codex"
     }
+    if ($Clients -contains "dsh") { if (Remove-DshBlock) { Say "removed from DeepSeek Harness ($DshCfg)" } }
     if ($Clients -contains "claude-desktop") {
         foreach ($cfg in $DesktopCfgs | Where-Object { Test-Path $_ }) {
             $j = Get-Content $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -148,5 +154,19 @@ if ($Clients -contains "codex") {
         }
     }
     Say "registered with Codex"
+}
+if ($Clients -contains "dsh") {
+    # DeepSeek Harness: one @deepseek-ai/dsh-mcp-client entry, as an `insert` patch in the user patch layer
+    New-Item -ItemType Directory -Force $DshHome | Out-Null
+    Remove-DshBlock | Out-Null
+    $q = { param($s) "'" + ($s -replace "'", "''") + "'" }
+    $y = @("$DshBegin", "- insert:", "    - id: mcp-$Name", "      name: '@deepseek-ai/dsh-mcp-client'", "      config:",
+           "        serverName: $Name", "        transport: stdio", "        command: $(& $q $Py)", "        args: [$(& $q $Server)]",
+           "        cwd: $(& $q $Root)", "        toolCallTimeoutMs: 600000")
+    if ($Env.Count) { $y += "        env:"; foreach ($k in $Env.Keys) { $y += "          ${k}: $(& $q $Env[$k])" } } else { $y += "        env: {}" }
+    $y += $DshEnd
+    $prefix = if ((Test-Path $DshCfg) -and (Get-Content $DshCfg -Raw -Encoding UTF8).Trim()) { "`n" } else { "" }
+    [IO.File]::AppendAllText($DshCfg, $prefix + ($y -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
+    Say "registered with DeepSeek Harness ($DshCfg); start a new dsh session, tools appear as mcp__${Name}__*"
 }
 Say "done. Ask your assistant to call mmd_start, or see README.md for the tool list."
