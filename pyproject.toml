@@ -1,0 +1,15 @@
+[project]
+name = "mmd-mcp"
+version = "0.1.0"
+description = "MCP server that drives MikuMikuDance in the background via Win32 messages (no screen takeover)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.3",
+    "pywin32>=306",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = ["pycaw", "comtypes"]  # soundwatch.py: system-sound monitor used to verify silent operation

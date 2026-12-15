@@ -1,0 +1,15 @@
+﻿[
+ ["mmd_start", {"instance": "demo"}],
+ ["mmd_new", {}],
+ ["mmd_load_model", {"pmx_path": "C:\\mmd\\UserFile\\Model\\YourModel\\model.pmx"}],
+ ["mmd_load_motion", {"vmd_path": "C:\\mmd\\UserFile\\Motion\\dance\\motion.vmd", "target": "model"}],
+ ["mmd_load_motion", {"vmd_path": "C:\\mmd\\UserFile\\Motion\\dance\\camera.vmd", "target": "camera"}],
+ ["mmd_load_audio", {"wav_path": "C:\\mmd\\UserFile\\Motion\\dance\\song.wav"}],
+ ["mmd_set_output_size", {"width": 1080, "height": 1920}],
+ ["mmd_view", {"option": "axis", "on": false}],
+ ["mmd_save_project", {"pmm_path": "C:\\mmd\\render\\demo.pmm"}],
+ ["mmd_preview", {"frame": 120}],
+ ["mmd_render_video", {"out_path": "C:\\mmd\\render\\demo.mp4", "audio_path": "C:\\mmd\\UserFile\\Motion\\dance\\song.wav"}],
+ ["mmd_job", {"job_id": "LAST", "wait_seconds": 600}],
+ ["mmd_credits", {"out_md": "C:\\mmd\\render\\credits.md"}]
+]

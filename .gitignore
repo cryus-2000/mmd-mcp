@@ -1,0 +1,32 @@
+# Python / tooling
+.venv/
+.uvcache/
+.pythons/
+__pycache__/
+*.pyc
+
+# Third-party software and assets: never commit (their terms forbid redistribution)
+MMD/
+instances/
+*.exe
+*.dll
+*.pmx
+*.pmd
+*.vmd
+*.vpd
+*.x
+*.vac
+*.wav
+*.fx
+*.fxsub
+
+# Outputs and local scratch
+out/
+dev_scratch/
+*.avi
+*.mp4
+*.png
+*.jpg
+*.pmm
+*.emm
+*.log
