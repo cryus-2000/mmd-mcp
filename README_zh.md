@@ -16,17 +16,45 @@ MikuMikuEffect / ray-mmd）的窗口和对话框发送 Windows 消息，让 AI �
 仅支持 Windows。**本仓库不包含 MMD、MME、ray-mmd、ffmpeg，也不包含任何模型、动作或音乐**，
 详见[借物与第三方软件](#借物与第三方软件)。
 
-## 安装
-1. 下载 MikuMikuDance（x64），把 `MikuMikuDance.exe` 和 `Data` 文件夹复制到 `./MMD/`。
-   建议单独准备一份专门给自动化用，不要用你平时手动操作的那份。
-   需要特效的话，把 MME 的 `d3d9.dll`、`MMEffect.dll`、`MMHack.dll` 也放进这个文件夹。
-2. Python 3.11 以上：`uv venv && uv pip install -e .`（或 `pip install mcp pywin32 psutil`）。
-3. 安装 ffmpeg（导出 mp4 时要用）。
-4. 注册服务器，以 Claude Code 为例：
-   ```
-   claude mcp add -s user mmd -e MMD_FFMPEG=C:\path\to\ffmpeg.exe -- C:\path\to\.venv\Scripts\python.exe C:\path\to\mmd-mcp\server.py
-   ```
+## 一键安装
+需要：Windows、MikuMikuDance x64（请自行下载）、Python 3.11 以上或 [uv](https://docs.astral.sh/uv/)、
+导出 mp4 用的 ffmpeg。MME 和 ray-mmd 可选。
 
+```powershell
+git clone https://github.com/cryus-2000/mmd-mcp
+cd mmd-mcp
+.\install.ps1 -MmdDir "C:\path\to\MikuMikuDanceE_v932x64" -Ffmpeg "C:\path\to\ffmpeg.exe"
+```
+也可以直接双击 `install.bat`。安装脚本会做这些事：创建 `.venv` 并装好依赖；把 MMD 复制到 `./MMD/`
+（如果有 MME 的 dll 和 ray-mmd，也会一并带上）；然后把服务器以 `mmd` 这个名字注册到它找到的每一个客户端：
+
+| 客户端 | 安装脚本做的事 |
+|---|---|
+| Claude Code | 执行 `claude mcp add -s user mmd ...` |
+| Claude Desktop | 在 `%APPDATA%\Claude\claude_desktop_config.json` 里加上 `mcpServers.mmd`（原文件备份为 `.bak`），装完重启 Claude Desktop |
+| OpenAI Codex（命令行 / IDE 插件 / 桌面版） | 执行 `codex mcp add mmd ...`；没有 codex 命令时，改为在 `~/.codex/config.toml` 里写入 `[mcp_servers.mmd]` |
+
+可选参数：`-Clients claude-code,claude-desktop,codex`（默认自动检测）、`-RayDir`、`-Vcodec libx264`
+（没有 N 卡时用）、`-Name`，以及用来撤销注册的 `-Uninstall`。
+
+### 手动注册
+任何能运行本地 stdio 服务器的 MCP 客户端都能用。Claude Desktop 和大多数客户端用 JSON 配置：
+```json
+{ "mcpServers": { "mmd": {
+    "command": "C:\\path\\to\\mmd-mcp\\.venv\\Scripts\\python.exe",
+    "args": ["C:\\path\\to\\mmd-mcp\\server.py"],
+    "env": { "MMD_FFMPEG": "C:\\path\\to\\ffmpeg.exe" } } } }
+```
+Codex（`~/.codex/config.toml`）：
+```toml
+[mcp_servers.mmd]
+command = 'C:\path\to\mmd-mcp\.venv\Scripts\python.exe'
+args = ['C:\path\to\mmd-mcp\server.py']
+env = { MMD_FFMPEG = 'C:\path\to\ffmpeg.exe' }
+```
+请让它控制 `./MMD/` 里这份专用的 MMD，不要用你平时手动操作的那份。
+
+### 环境变量
 | 环境变量 | 默认值 | 作用 |
 |---|---|---|
 | `MMD_EXE` | `./MMD/MikuMikuDance.exe` | 要控制的 MMD，也是各个实例复制时用的模板 |

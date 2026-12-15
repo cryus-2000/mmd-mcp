@@ -13,3 +13,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pycaw", "comtypes"]  # soundwatch.py: system-sound monitor used to verify silent operation
+
+[tool.setuptools]
+py-modules = ["server", "mmdctl", "emm", "mmdfiles"]

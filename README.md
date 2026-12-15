@@ -17,17 +17,46 @@ motions, cameras, music and effects and export video while you keep using your P
 Windows only. **Nothing from MMD, MME, ray-mmd, ffmpeg or any model/motion/music is included** —
 see [Credits and third-party software](#credits-and-third-party-software).
 
-## Setup
-1. Download MikuMikuDance (x64) and copy `MikuMikuDance.exe` + its `Data` folder into `./MMD/`.
-   Use a separate copy just for automation, not the MMD you use by hand.
-   For effects, add MME's `d3d9.dll`, `MMEffect.dll`, `MMHack.dll` to the same folder.
-2. Python 3.11+: `uv venv && uv pip install -e .` (or `pip install mcp pywin32 psutil`).
-3. Install ffmpeg (for mp4 output).
-4. Register the server, e.g. with Claude Code:
-   ```
-   claude mcp add -s user mmd -e MMD_FFMPEG=C:\path\to\ffmpeg.exe -- C:\path\to\.venv\Scripts\python.exe C:\path\to\mmd-mcp\server.py
-   ```
+## One-click install
+Requirements: Windows, MikuMikuDance x64 (download it yourself), Python 3.11+ or [uv](https://docs.astral.sh/uv/),
+ffmpeg for mp4 export. MME / ray-mmd are optional.
 
+```powershell
+git clone https://github.com/cryus-2000/mmd-mcp
+cd mmd-mcp
+.\install.ps1 -MmdDir "C:\path\to\MikuMikuDanceE_v932x64" -Ffmpeg "C:\path\to\ffmpeg.exe"
+```
+Or just double-click `install.bat`. The installer creates `.venv`, installs the dependencies,
+copies MMD (+ MME dlls and ray-mmd location, if present) into `./MMD/`, and registers the server as
+`mmd` with every client it finds:
+
+| Client | What the installer does |
+|---|---|
+| Claude Code | `claude mcp add -s user mmd ...` |
+| Claude Desktop | adds `mcpServers.mmd` to `%APPDATA%\Claude\claude_desktop_config.json` (backup `.bak`); restart the app |
+| OpenAI Codex (CLI / IDE extension / app) | `codex mcp add mmd ...`, or a `[mcp_servers.mmd]` table in `~/.codex/config.toml` |
+
+Options: `-Clients claude-code,claude-desktop,codex` (default: auto-detect), `-RayDir`, `-Vcodec libx264`
+(no NVIDIA GPU), `-Name`, and `-Uninstall` to remove the registrations.
+
+### Manual registration
+Any MCP client that runs local stdio servers can use it. Claude Desktop / most clients (JSON):
+```json
+{ "mcpServers": { "mmd": {
+    "command": "C:\\path\\to\\mmd-mcp\\.venv\\Scripts\\python.exe",
+    "args": ["C:\\path\\to\\mmd-mcp\\server.py"],
+    "env": { "MMD_FFMPEG": "C:\\path\\to\\ffmpeg.exe" } } } }
+```
+Codex (`~/.codex/config.toml`):
+```toml
+[mcp_servers.mmd]
+command = 'C:\path\to\mmd-mcp\.venv\Scripts\python.exe'
+args = ['C:\path\to\mmd-mcp\server.py']
+env = { MMD_FFMPEG = 'C:\path\to\ffmpeg.exe' }
+```
+Use a separate copy of MMD for automation (the one in `./MMD/`), not the MMD you use by hand.
+
+### Environment variables
 | Environment variable | Default | Meaning |
 |---|---|---|
 | `MMD_EXE` | `./MMD/MikuMikuDance.exe` | MMD to control (also the template for named instances) |
